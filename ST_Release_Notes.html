@@ -83,7 +83,8 @@ h1 {
 font-size: calc(1rem * var(--heading-ratio) * var(--heading-ratio) * var(--heading-ratio)); }
 h2 {
 font-size: calc(1rem * var(--heading-ratio) * var(--heading-ratio) );
-border-style: none none solid none ; border-width: thin;
+border-style: none none solid none ;
+border-width: thin;
 border-color: var(--border-color); }
 h3 {
 font-size: calc(1rem * var(--heading-ratio) ); }
@@ -124,7 +125,7 @@ left: 0;
 font-family: sans-serif;
 font-size: 2rem;
 font-weight: 800;
-content: "\201c";
+
 color: var(--blockquote-color); }
 blockquote[cite]:after {
 font-style: normal;
@@ -1490,7 +1491,8 @@ display: block;
 margin-left: auto;
 margin-right: auto;
 text-align: center;
-}</style>
+}
+</style>
 </head>
 <body>
 <div class="row">
@@ -1528,14 +1530,13 @@ SW Pack online documentation</a>.</p></li>
 <section id="update-history" class="col-sm-12 col-lg-8">
 <h1>Update History</h1>
 <div class="collapse">
-<input type="checkbox" id="collapse-section-2.1.0" checked aria-hidden="true">
-<label for="collapse-section-2.1.0" aria-hidden="true"><strong>2.1.0 /
-12-June-2026</strong></label>
+<input type="checkbox" id="collapse-section-2.5.1" checked aria-hidden="true">
+<label for="collapse-section-2.5.1" aria-hidden="true"><strong>2.5.1 /
+23-November-2026</strong></label>
 <div>
 <h2 id="main-changes">Main changes</h2>
 <ul>
-<li>Add configuration and code generation in CubeMX2.</li>
-<li>Add Common and RTOS port components.</li>
+<li>Add no-os Ethernet interface.</li>
 <li>This pack is based on LwIP V2.2.1 version.</li>
 </ul>
 <h2 id="contents">Contents</h2>
@@ -1553,7 +1554,7 @@ compilers</h2>
 ST-LINK</li>
 <li>MDK-ARM Keil uVision V5.42</li>
 <li>STM32CubeIDE for Visual Studio Code (GCC13 compiler)</li>
-<li>STM32CubeMX2 1.0.1</li>
+<li>STM32CubeMX2 1.2.0</li>
 </ul>
 <h2 id="supported-devices-and-boards">Supported devices and boards</h2>
 <ul>
@@ -1565,21 +1566,23 @@ ST-LINK</li>
 </ul>
 <h2 id="dependencies">Dependencies</h2>
 <ul>
-<li>STM32C5xx HAL Drivers V2.1.0</li>
-<li>FreeRTOS SW Pack V2.1.0</li>
-<li>LAN8742 Part Drivers V2.0.1</li>
+<li>STM32C5xx HAL Drivers V2.2.0</li>
+<li>FreeRTOS SW Pack V2.2.0</li>
+<li>LAN8742 Part Drivers V2.0.2</li>
 </ul>
 </div>
 </div>
 <div class="collapse">
-<input type="checkbox" id="collapse-section-2.0.1" aria-hidden="true">
-<label for="collapse-section-2.0.1" aria-hidden="true"><strong>2.0.1 /
-11-April-2026</strong></label>
+<input type="checkbox" id="collapse-section-2.4.0" aria-hidden="true">
+<label for="collapse-section-2.4.0" aria-hidden="true"><strong>2.4.0 /
+25-September-2026</strong></label>
 <div>
 <h2 id="main-changes-1">Main changes</h2>
 <ul>
-<li><p>Maintenance release of LwIP SW Pack.</p>
-<p>This pack is based on LwIP V2.2.1 version.</p></li>
+<li>Add tcpip thread configuration.</li>
+<li>Add Ethernet interface configuration.</li>
+<li>Add Link Monitor configuration.</li>
+<li>This pack is based on LwIP V2.2.1 version.</li>
 </ul>
 <h2 id="contents-1">Contents</h2>
 <ul>
@@ -1596,11 +1599,11 @@ and compilers</h2>
 ST-LINK</li>
 <li>MDK-ARM Keil uVision V5.42</li>
 <li>STM32CubeIDE for Visual Studio Code (GCC13 compiler)</li>
+<li>STM32CubeMX2 1.1.1</li>
 </ul>
 <h2 id="supported-devices-and-boards-1">Supported devices and
 boards</h2>
 <ul>
-<li>STM32C5 Series.</li>
 <li>STM32V8 Series.</li>
 </ul>
 <h2 id="backward-compatibility-1">Backward compatibility</h2>
@@ -1609,21 +1612,22 @@ boards</h2>
 </ul>
 <h2 id="dependencies-1">Dependencies</h2>
 <ul>
-<li>STM32C5xx HAL Drivers V2.0.0</li>
-<li>LAN8742 Part Drivers V2.0.0</li>
-<li>FreeRTOS SW Pack V2.0.0</li>
+<li>STM32V8xx HAL Drivers V2.0.0</li>
+<li>FreeRTOS SW Pack V2.1.0</li>
+<li>LAN8742 Part Drivers V2.0.2</li>
+<li>RTL8211 Part Drivers V2.0.0</li>
 </ul>
 </div>
 </div>
 <div class="collapse">
-<input type="checkbox" id="collapse-section-2.0.0" aria-hidden="true">
-<label for="collapse-section-2.0.0" aria-hidden="true"><strong>2.0.0 /
-13-March-2026</strong></label>
+<input type="checkbox" id="collapse-section-2.3.0" aria-hidden="true">
+<label for="collapse-section-2.3.0" aria-hidden="true"><strong>2.3.0 /
+31-July-2026</strong></label>
 <div>
 <h2 id="main-changes-2">Main changes</h2>
 <ul>
-<li><p>First Official release of LwIP SW Pack.</p>
-<p>This pack is based on LwIP V2.2.1 version.</p></li>
+<li>Add multi-interface and VLAN support.</li>
+<li>This pack is based on LwIP V2.2.1 version.</li>
 </ul>
 <h2 id="contents-2">Contents</h2>
 <ul>
@@ -1640,6 +1644,7 @@ and compilers</h2>
 ST-LINK</li>
 <li>MDK-ARM Keil uVision V5.42</li>
 <li>STM32CubeIDE for Visual Studio Code (GCC13 compiler)</li>
+<li>STM32CubeMX2 1.1.0</li>
 </ul>
 <h2 id="supported-devices-and-boards-2">Supported devices and
 boards</h2>
@@ -1651,6 +1656,184 @@ boards</h2>
 <li>None</li>
 </ul>
 <h2 id="dependencies-2">Dependencies</h2>
+<ul>
+<li>STM32C5xx HAL Drivers V2.2.0</li>
+<li>FreeRTOS SW Pack V2.1.0</li>
+<li>LAN8742 Part Drivers V2.0.2</li>
+<li>RTL8211 Part Drivers V0.5.0</li>
+</ul>
+</div>
+</div>
+<div class="collapse">
+<input type="checkbox" id="collapse-section-2.2.0" aria-hidden="true">
+<label for="collapse-section-2.2.0" aria-hidden="true"><strong>2.2.0 /
+04-July-2026</strong></label>
+<div>
+<h2 id="main-changes-3">Main changes</h2>
+<ul>
+<li>Add data cache management.</li>
+<li>This pack is based on LwIP V2.2.1 version.</li>
+</ul>
+<h2 id="contents-3">Contents</h2>
+<ul>
+<li>Support for STM32 Ethernet interface.</li>
+</ul>
+<h2 id="known-limitations-3">Known Limitations</h2>
+<ul>
+<li>None.</li>
+</ul>
+<h2 id="development-toolchains-and-compilers-3">Development toolchains
+and compilers</h2>
+<ul>
+<li>IAR Embedded Workbench for ARM (EWARM) toolchain V9.60.3 +
+ST-LINK</li>
+<li>MDK-ARM Keil uVision V5.42</li>
+<li>STM32CubeIDE for Visual Studio Code (GCC13 compiler)</li>
+<li>STM32CubeMX2 1.0.1</li>
+</ul>
+<h2 id="supported-devices-and-boards-3">Supported devices and
+boards</h2>
+<ul>
+<li>STM32V8 Series.</li>
+</ul>
+<h2 id="backward-compatibility-3">Backward compatibility</h2>
+<ul>
+<li>None</li>
+</ul>
+<h2 id="dependencies-3">Dependencies</h2>
+<ul>
+<li>STM32V8xx HAL Drivers V2.0.0</li>
+<li>FreeRTOS SW Pack V2.1.0</li>
+<li>LAN8742 Part Drivers V2.0.1</li>
+<li>RTL8211 Part Drivers V0.4.0</li>
+</ul>
+</div>
+</div>
+<div class="collapse">
+<input type="checkbox" id="collapse-section-2.1.0" aria-hidden="true">
+<label for="collapse-section-2.1.0" aria-hidden="true"><strong>2.1.0 /
+12-June-2026</strong></label>
+<div>
+<h2 id="main-changes-4">Main changes</h2>
+<ul>
+<li>Add configuration and code generation in CubeMX2.</li>
+<li>Add Common and RTOS port components.</li>
+<li>This pack is based on LwIP V2.2.1 version.</li>
+</ul>
+<h2 id="contents-4">Contents</h2>
+<ul>
+<li>Support for STM32 Ethernet interface.</li>
+</ul>
+<h2 id="known-limitations-4">Known Limitations</h2>
+<ul>
+<li>None.</li>
+</ul>
+<h2 id="development-toolchains-and-compilers-4">Development toolchains
+and compilers</h2>
+<ul>
+<li>IAR Embedded Workbench for ARM (EWARM) toolchain V9.60.3 +
+ST-LINK</li>
+<li>MDK-ARM Keil uVision V5.42</li>
+<li>STM32CubeIDE for Visual Studio Code (GCC13 compiler)</li>
+<li>STM32CubeMX2 1.0.1</li>
+</ul>
+<h2 id="supported-devices-and-boards-4">Supported devices and
+boards</h2>
+<ul>
+<li>STM32C5 Series.</li>
+</ul>
+<h2 id="backward-compatibility-4">Backward compatibility</h2>
+<ul>
+<li>None</li>
+</ul>
+<h2 id="dependencies-4">Dependencies</h2>
+<ul>
+<li>STM32C5xx HAL Drivers V2.1.0</li>
+<li>FreeRTOS SW Pack V2.1.0</li>
+<li>LAN8742 Part Drivers V2.0.1</li>
+</ul>
+</div>
+</div>
+<div class="collapse">
+<input type="checkbox" id="collapse-section-2.0.1" aria-hidden="true">
+<label for="collapse-section-2.0.1" aria-hidden="true"><strong>2.0.1 /
+11-April-2026</strong></label>
+<div>
+<h2 id="main-changes-5">Main changes</h2>
+<ul>
+<li><p>Maintenance release of LwIP SW Pack.</p>
+<p>This pack is based on LwIP V2.2.1 version.</p></li>
+</ul>
+<h2 id="contents-5">Contents</h2>
+<ul>
+<li>Support for STM32 Ethernet interface.</li>
+</ul>
+<h2 id="known-limitations-5">Known Limitations</h2>
+<ul>
+<li>None.</li>
+</ul>
+<h2 id="development-toolchains-and-compilers-5">Development toolchains
+and compilers</h2>
+<ul>
+<li>IAR Embedded Workbench for ARM (EWARM) toolchain V9.60.3 +
+ST-LINK</li>
+<li>MDK-ARM Keil uVision V5.42</li>
+<li>STM32CubeIDE for Visual Studio Code (GCC13 compiler)</li>
+</ul>
+<h2 id="supported-devices-and-boards-5">Supported devices and
+boards</h2>
+<ul>
+<li>STM32C5 Series.</li>
+<li>STM32V8 Series.</li>
+</ul>
+<h2 id="backward-compatibility-5">Backward compatibility</h2>
+<ul>
+<li>None</li>
+</ul>
+<h2 id="dependencies-5">Dependencies</h2>
+<ul>
+<li>STM32C5xx HAL Drivers V2.0.0</li>
+<li>LAN8742 Part Drivers V2.0.0</li>
+<li>FreeRTOS SW Pack V2.0.0</li>
+</ul>
+</div>
+</div>
+<div class="collapse">
+<input type="checkbox" id="collapse-section-2.0.0" aria-hidden="true">
+<label for="collapse-section-2.0.0" aria-hidden="true"><strong>2.0.0 /
+13-March-2026</strong></label>
+<div>
+<h2 id="main-changes-6">Main changes</h2>
+<ul>
+<li><p>First Official release of LwIP SW Pack.</p>
+<p>This pack is based on LwIP V2.2.1 version.</p></li>
+</ul>
+<h2 id="contents-6">Contents</h2>
+<ul>
+<li>Support for STM32 Ethernet interface.</li>
+</ul>
+<h2 id="known-limitations-6">Known Limitations</h2>
+<ul>
+<li>None.</li>
+</ul>
+<h2 id="development-toolchains-and-compilers-6">Development toolchains
+and compilers</h2>
+<ul>
+<li>IAR Embedded Workbench for ARM (EWARM) toolchain V9.60.3 +
+ST-LINK</li>
+<li>MDK-ARM Keil uVision V5.42</li>
+<li>STM32CubeIDE for Visual Studio Code (GCC13 compiler)</li>
+</ul>
+<h2 id="supported-devices-and-boards-6">Supported devices and
+boards</h2>
+<ul>
+<li>STM32C5 Series.</li>
+</ul>
+<h2 id="backward-compatibility-6">Backward compatibility</h2>
+<ul>
+<li>None</li>
+</ul>
+<h2 id="dependencies-6">Dependencies</h2>
 <ul>
 <li>STM32C5xx HAL Drivers V2.0.0</li>
 <li>LAN8742 Part Drivers V2.0.0</li>

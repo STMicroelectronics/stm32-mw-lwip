@@ -41,6 +41,11 @@
 #define GET_TX_CHANNEL_INDEX_FROM_HAL_ETH_TX_CHANNEL_ID(channel_tx) ((channel_tx / HAL_ETH_TX_CHANNEL_0) - 1)
 
 /**
+  * @brief  IEEE 802.1Q VLAN Identifier mask.
+  */
+#define ETH_INTERFACE_VLAN_ID_MASK 0x0FFFU
+
+/**
   * @brief Align allocated descriptor memory according to alignment constraint
   */
 #define ALIGN_DESC_MEM(p_mem_start, align) (void*)((uint32_t)(p_mem_start)\
@@ -158,7 +163,6 @@ static volatile BaseType_t RunDataWorkerThread = pdTRUE;
   */
 static volatile BaseType_t RunLinkMonitorThread = pdTRUE;
 
-
 /* Private function prototypes -----------------------------------------------*/
 /**
   * @brief Add a network interface context to the internal table.
@@ -217,13 +221,13 @@ static err_t netif_add_to_phy_state(phy_state_t *p_phy_state, struct netif *p_ne
 static bool hardware_interface_is_used(lwip_eth_interface_netif_context_t *p_netif_context);
 
 /**
-  * @brief Get the netif pointer from the table based on ETH instance, RX channel, and VLAN ID.
+  * @brief Get the netif pointer from the table based on ETH instance, RX channel, and RX VLAN tag.
   * @param[in] p_eth Pointer to the ETH handle.
   * @param[in] rx_channel RX channel ID.
-  * @param[in] rx_vlan_id VLAN ID.
+  * @param[in] rx_vlan_tag Outer VLAN tag (TCI) of the received frame, 0 when untagged.
   * @return Pointer to the LwIP network interface, or NULL if not found.
   */
-static struct netif *get_netif_from_table(hal_eth_handle_t *p_eth, uint32_t rx_channel, uint32_t rx_vlan_id);
+static struct netif *get_netif_from_table(hal_eth_handle_t *p_eth, uint32_t rx_channel, uint16_t rx_vlan_tag);
 
 /**
   * @brief Notify the HAL ETH of a link update (speed/duplex).
@@ -243,7 +247,6 @@ static void phy_link_monitor_thread(void *arg);
   * @param[in] arg Unused.
   */
 static void data_worker_thread(void *arg);
-
 
 /**
   * @brief Callback for completed Ethernet TX transfer.
@@ -287,8 +290,88 @@ static void data_event_cb(hal_eth_handle_t *p_eth, uint32_t channel);
 static void rx_allocate_cb(hal_eth_handle_t *p_eth, uint32_t channel,
                            uint32_t rx_buf_size, void **p_rx_buffer,
                            void **p_app_context);
+
+/**
+  * @brief Callback to invalidate D-Cache for an RX buffer region.
+  *
+  * Called by HAL before CPU accesses data written by DMA.
+  *
+  * @param[in] p_eth Pointer to the ETH handle.
+  * @param[in] channel ETH channel ID associated with the buffer.
+  * @param[in] addr Start address of the memory region to invalidate.
+  * @param[in] size Size in bytes of the memory region to invalidate.
+  */
+static void cache_invalidate_cb(hal_eth_handle_t *p_eth, uint32_t channel, void *addr, uint32_t size);
+
+/**
+  * @brief Callback to clean and invalidate D-Cache for a TX buffer region.
+  *
+  * Called by HAL before DMA reads data prepared by CPU.
+  *
+  * @param[in] p_eth Pointer to the ETH handle.
+  * @param[in] channel ETH channel ID associated with the buffer.
+  * @param[in] addr Start address of the memory region to flush.
+  * @param[in] size Size in bytes of the memory region to flush.
+  */
+static void cache_flush_cb(hal_eth_handle_t *p_eth, uint32_t channel, void *addr, uint32_t size);
+
+/**
+  * @brief Invalidate D-Cache for a memory range when cache support is enabled.
+  *        The input address does not need to be aligned on a cache line because
+  *        the function computes the cache line start address internally.
+  * @param[in] addr Start address of the memory region to invalidate.
+  * @param[in] size Size in bytes of the memory region to invalidate.
+  */
+static void cache_invalidate_by_addr(void *addr, uint32_t size);
+
+/**
+  * @brief Clean and invalidate D-Cache for a memory range when cache support is enabled.
+  *        The input address does not need to be aligned on a cache line because
+  *        the function computes the cache line start address internally.
+  * @param[in] addr Start address of the memory region to process.
+  * @param[in] size Size in bytes of the memory region to process.
+  */
+static void cache_clean_invalidate_by_addr(void *addr, uint32_t size);
+
 /* Private Functions Definitions ---------------------------------------------*/
 
+static void cache_invalidate_by_addr(void *addr, uint32_t size)
+{
+  if ((addr == NULL) || (size == 0u))
+  {
+    return;
+  }
+
+#if defined(MX_LWIP_USE_CACHE) && (MX_LWIP_USE_CACHE == 1)
+  const uintptr_t addr_mask = (uintptr_t)MEM_ALIGNMENT - 1u;
+  void *aligned_addr = (void *)((uintptr_t)addr & ~addr_mask);
+  int32_t aligned_size = (int32_t)(size + ((uintptr_t)addr & addr_mask));
+
+  SCB_InvalidateDCache_by_Addr(aligned_addr, aligned_size);
+#else
+  LWIP_UNUSED_ARG(addr);
+  LWIP_UNUSED_ARG(size);
+#endif
+}
+
+static void cache_clean_invalidate_by_addr(void *addr, uint32_t size)
+{
+  if ((addr == NULL) || (size == 0u))
+  {
+    return;
+  }
+
+#if defined(MX_LWIP_USE_CACHE) && (MX_LWIP_USE_CACHE == 1)
+  const uintptr_t addr_mask = (uintptr_t)MEM_ALIGNMENT - 1u;
+  void *aligned_addr = (void *)((uintptr_t)addr & ~addr_mask);
+  int32_t aligned_size = (int32_t)(size + ((uintptr_t)addr & addr_mask));
+
+  SCB_CleanInvalidateDCache_by_Addr(aligned_addr, aligned_size);
+#else
+  LWIP_UNUSED_ARG(addr);
+  LWIP_UNUSED_ARG(size);
+#endif
+}
 
 static err_t netif_context_add_to_table(lwip_eth_interface_netif_context_t *p_netif_context)
 {
@@ -492,27 +575,31 @@ static bool hardware_interface_is_used(lwip_eth_interface_netif_context_t *p_net
 }
 
 /**
-  * @brief  obtain netif pointer from ETH instance, RX channel id, vlan ID.
-  * @param  heth: ETH handle
+  * @brief  Obtain the netif pointer from ETH instance, RX channel id, and RX VLAN tag.
+  * @param  p_eth: ETH handle
   * @retval struct netif *
   */
-static struct netif *get_netif_from_table(hal_eth_handle_t *p_eth, uint32_t rx_channel, uint32_t rx_vlan_id)
+static struct netif *get_netif_from_table(hal_eth_handle_t *p_eth, uint32_t rx_channel, uint16_t rx_vlan_tag)
 {
   struct netif *p_netif = NULL;
+  uint16_t rx_vlan_id = (uint16_t)(rx_vlan_tag & ETH_INTERFACE_VLAN_ID_MASK);
+
   xSemaphoreTake(netif_context_table_mutex, portMAX_DELAY);
 
   for (int i = 0 ; i < MX_LWIP_MAX_INTERFACE_NB ; i++)
   {
     if (netif_context_table[i] != NULL)
     {
-      if ((netif_context_table[i]->p_hardware->p_eth == p_eth) && (netif_context_table[i]->rx_channel_id == rx_channel)
-          && (netif_context_table[i]->vlan_id == rx_vlan_id))
+      if ((netif_context_table[i]->p_hardware->p_eth == p_eth)
+          && (netif_context_table[i]->rx_channel_id == rx_channel)
+          && ((netif_context_table[i]->vlan_tag & ETH_INTERFACE_VLAN_ID_MASK) == rx_vlan_id))
       {
         p_netif = netif_context_table[i]->p_netif;
         break;
       }
     }
   }
+
   xSemaphoreGive(netif_context_table_mutex);
   return p_netif;
 }
@@ -524,13 +611,14 @@ static bool netif_context_equals(lwip_eth_interface_netif_context_t *p1, lwip_et
     return false;
   }
 
-  if ((p1->vlan_id == p2->vlan_id)
-      && (p1->p_hardware->p_eth == p2->p_hardware->p_eth)
+  if ((p1->p_hardware->p_eth == p2->p_hardware->p_eth)
       && (p1->rx_channel_id == p2->rx_channel_id)
-      && (p1->tx_channel_id == p2->tx_channel_id))
+      && (p1->tx_channel_id == p2->tx_channel_id)
+      && ((p1->vlan_tag & ETH_INTERFACE_VLAN_ID_MASK) == (p2->vlan_tag & ETH_INTERFACE_VLAN_ID_MASK)))
   {
     return true;
   }
+
   return false;
 }
 
@@ -636,12 +724,7 @@ void data_worker_thread(void *arg)
   struct pbuf *pbuf = NULL;
   hal_status_t hal_status = HAL_OK;
   uint32_t output_channel_mask;
-  hal_eth_tx_pkt_config_t tx_pkt_conf = {0};
   lwip_eth_interface_netif_context_t *p_netif_context;
-
-  tx_pkt_conf.attributes = HAL_ETH_TX_PKT_CTRL_CSUM | HAL_ETH_TX_PKT_CTRL_CRCPAD;
-  tx_pkt_conf.crc_pad_ctrl = HAL_ETH_TX_PKT_CRC_PAD_INSERT;
-  tx_pkt_conf.csum_ctrl = HAL_ETH_TX_PKT_CSUM_PAYLOAD_HEADER_INSERT;
 
   RunDataWorkerThread = pdTRUE;
 
@@ -656,7 +739,21 @@ void data_worker_thread(void *arg)
       }
       else if (message.type == MW_OUTPUT_BUFFER)
       {
+        hal_eth_tx_pkt_config_t tx_pkt_conf = {0};
+
         p_netif_context = (lwip_eth_interface_netif_context_t *)message.netif->state;
+
+        tx_pkt_conf.attributes = HAL_ETH_TX_PKT_CTRL_CSUM | HAL_ETH_TX_PKT_CTRL_CRCPAD;
+        tx_pkt_conf.crc_pad_ctrl = HAL_ETH_TX_PKT_CRC_PAD_INSERT;
+        tx_pkt_conf.csum_ctrl = HAL_ETH_TX_PKT_CSUM_PAYLOAD_HEADER_INSERT;
+        tx_pkt_conf.vlan_ctrl = HAL_ETH_TX_PKT_VLAN_DISABLE;
+
+        if (p_netif_context->vlan_enable == true)
+        {
+          tx_pkt_conf.attributes |= HAL_ETH_TX_PKT_CTRL_VLANTAG;
+          tx_pkt_conf.vlan_tag = p_netif_context->vlan_tag;
+          tx_pkt_conf.vlan_ctrl = HAL_ETH_TX_PKT_VLAN_INSERT;
+        }
 
         /* foreach pbuf in the linked list */
         for (pbuf = message.pbuf, buffer_count = 0;
@@ -670,17 +767,10 @@ void data_worker_thread(void *arg)
         /* it will be used to free the entire pbuf chain when last eth_tx_buffer transfer is complete */
         /* NOTE: this must be updated if the TX buffers notification strategy is changed */
         tx_pkt_conf.p_data = (void *)message.pbuf;
-        if (p_netif_context->vlan_id != 0)
-        {
-          tx_pkt_conf.attributes |= HAL_ETH_TX_PKT_CTRL_VLANTAG;
-          tx_pkt_conf.vlan_tag_id = p_netif_context->vlan_id;
-          tx_pkt_conf.vlan_ctrl = HAL_ETH_TX_PKT_VLAN_INSERT;
-        }
-
         do
         {
           hal_status = HAL_ETH_RequestTx(p_netif_context->p_hardware->p_eth,
-            p_netif_context->tx_channel_id, eth_tx_buffer, buffer_count, &tx_pkt_conf);
+                                         p_netif_context->tx_channel_id, eth_tx_buffer, buffer_count, &tx_pkt_conf);
 
           if (hal_status == HAL_BUSY)
           {
@@ -703,15 +793,14 @@ void rx_allocate_cb(hal_eth_handle_t *p_eth, uint32_t channel,
                     uint32_t rx_buf_size, void **p_rx_buffer,
                     void **p_app_context)
 {
-  /* need to check the channel, app_context */
-  /* there can be cases where different buffer pools are used depending from channel / netif */
-
   struct pbuf *p = pbuf_alloc(PBUF_RAW, rx_buf_size, PBUF_POOL);
   if (p)
   {
     /* Get a pointer to payload. */
     *p_rx_buffer = p->payload;
     *p_app_context = p;
+
+    cache_invalidate_by_addr(*p_rx_buffer, rx_buf_size);
   }
   else
   {
@@ -733,12 +822,6 @@ void rx_allocate_cb(hal_eth_handle_t *p_eth, uint32_t channel,
 hal_status_t tx_complete_cb(hal_eth_handle_t *p_eth, uint32_t channel,
                             void *tx_pkt_addr, hal_eth_tx_cb_pkt_data_t tx_pkt_data)
 {
-  /* if it is the last buffer of full frame, free all the linked list of pbufs */
-  /* pbuf_free(pbuf); */ /* one call to pbuf_free() on first pbuf frees the entire chain */
-
-  /* handle the channel */
-
-  /* handle the buffer */
   struct pbuf *pbuf = NULL;
   if (tx_pkt_data.errors == 0) /* to be checked */
   {
@@ -813,6 +896,8 @@ hal_status_t rx_complete_cb(hal_eth_handle_t *p_eth, uint32_t channel,
     }
     first_pbuf = first_pbuf_table[channel_idx];
 
+    cache_invalidate_by_addr(pbuf->payload, rx_pkt_size);
+
     pbuf->len = rx_pkt_size;
     pbuf->tot_len = rx_pkt_size;
 
@@ -833,13 +918,12 @@ hal_status_t rx_complete_cb(hal_eth_handle_t *p_eth, uint32_t channel,
       pbuf_chain(first_pbuf, pbuf);
     }
 
-
     /* provide the received frame to IP stack if last chunk */
     if (rx_pkt_data.status & HAL_ETH_RX_STATUS_LD)
     {
 
-      /* find netif from ETH IP instance, channel, VLAN */
-      p_netif = get_netif_from_table(p_eth, channel, rx_pkt_data.vlan_tag_ids);
+      /* find netif from ETH instance, RX channel, and RX VLAN matching policy */
+      p_netif = get_netif_from_table(p_eth, channel, rx_pkt_data.vlan_tag);
       if (p_netif != NULL)
       {
         lwip_err = p_netif->input(first_pbuf, p_netif);
@@ -867,6 +951,20 @@ hal_status_t rx_complete_cb(hal_eth_handle_t *p_eth, uint32_t channel,
   return hal_status;
 }
 
+void cache_invalidate_cb(hal_eth_handle_t *p_eth, uint32_t channel, void *addr, uint32_t size)
+{
+  LWIP_UNUSED_ARG(p_eth);
+  LWIP_UNUSED_ARG(channel);
+  cache_invalidate_by_addr(addr, size);
+}
+
+void cache_flush_cb(hal_eth_handle_t *p_eth, uint32_t channel, void *addr, uint32_t size)
+{
+  LWIP_UNUSED_ARG(p_eth);
+  LWIP_UNUSED_ARG(channel);
+  cache_clean_invalidate_by_addr(addr, size);
+}
+
 /* Public Functions Definitions ----------------------------------------------*/
 
 err_t lwip_eth_interface_low_level_output(struct netif *netif, struct pbuf *p)
@@ -882,6 +980,7 @@ err_t lwip_eth_interface_low_level_output(struct netif *netif, struct pbuf *p)
      They will be freed with pbuf_free() in last TX complete callback */
   for (q = p; q != NULL; q = q->next)
   {
+    cache_clean_invalidate_by_addr(q->payload, q->len);
     pbuf_ref(q);
   }
 
@@ -944,6 +1043,26 @@ err_t lwip_eth_interface_low_level_init(struct netif *p_netif)
     return ERR_VAL;
   }
 
+  if (err == ERR_OK)
+  {
+    hal_status = HAL_ETH_RegisterCacheInvalidateCallback(p_netif_context->p_hardware->p_eth, cache_invalidate_cb);
+    if (hal_status != HAL_OK)
+    {
+      LWIP_ASSERT("HAL_ETH_RegisterCacheInvalidateCallback hal_status == HAL_OK", 0);
+      err = ERR_IF;
+    }
+  }
+
+  if (err == ERR_OK)
+  {
+    hal_status = HAL_ETH_RegisterCacheFlushCallback(p_netif_context->p_hardware->p_eth, cache_flush_cb);
+    if (hal_status != HAL_OK)
+    {
+      LWIP_ASSERT("HAL_ETH_RegisterCacheFlushCallback hal_status == HAL_OK", 0);
+      err = ERR_IF;
+    }
+  }
+
   /* Start Rx Channel */
   channel_rx_state = HAL_ETH_GetChannelState(p_netif_context->p_hardware->p_eth, p_netif_context->rx_channel_id);
   if ((channel_rx_state != HAL_ETH_CHANNEL_STATE_ACTIVE) && (channel_rx_state != HAL_ETH_CHANNEL_STATE_SUSPENDED))
@@ -954,6 +1073,22 @@ err_t lwip_eth_interface_low_level_init(struct netif *p_netif)
 
     HAL_ETH_RegisterChannelRxCptCallback(p_netif_context->p_hardware->p_eth, p_netif_context->rx_channel_id,
                                          rx_complete_cb);
+
+#if defined(MX_LWIP_USE_CACHE) && (MX_LWIP_USE_CACHE == 1)
+    /* when data cache is used, descriptors and buffers must be aligned on cache line size (32 bytes) */
+    hal_eth_rx_channel_config_t rx_channel_config;
+    HAL_ETH_GetConfigRxChannel(p_netif_context->p_hardware->p_eth, p_netif_context->rx_channel_id,
+                               &rx_channel_config);
+    rx_channel_config.req_desc_size_align_byte = __SCB_DCACHE_LINE_SIZE;
+    hal_status = HAL_ETH_SetConfigRxChannel(p_netif_context->p_hardware->p_eth,
+                                            p_netif_context->rx_channel_id,
+                                            &rx_channel_config);
+    if (hal_status != HAL_OK)
+    {
+      LWIP_ASSERT("HAL_ETH_SetConfigRxChannel() hal_status == HAL_OK", 0);
+      err = ERR_IF;
+    }
+#endif /* if defined(MX_LWIP_USE_CACHE) */
 
     hal_eth_channel_alloc_needs_t rx_eth_alloc_req = {0};
     HAL_ETH_GetChannelAllocNeeds(p_netif_context->p_hardware->p_eth, p_netif_context->rx_channel_id, &rx_eth_alloc_req);
@@ -989,6 +1124,22 @@ err_t lwip_eth_interface_low_level_init(struct netif *p_netif)
     {
       HAL_ETH_RegisterChannelTxCptCallback(p_netif_context->p_hardware->p_eth, p_netif_context->tx_channel_id,
                                            tx_complete_cb);
+
+#if defined(MX_LWIP_USE_CACHE) && (MX_LWIP_USE_CACHE == 1)
+      /* when data cache is used, descriptors and buffers must be aligned on cache line size (32 bytes) */
+      hal_eth_tx_channel_config_t tx_channel_config;
+      HAL_ETH_GetConfigTxChannel(p_netif_context->p_hardware->p_eth, p_netif_context->tx_channel_id,
+                                 &tx_channel_config);
+      tx_channel_config.req_desc_size_align_byte = __SCB_DCACHE_LINE_SIZE;
+      hal_status = HAL_ETH_SetConfigTxChannel(p_netif_context->p_hardware->p_eth,
+                                              p_netif_context->tx_channel_id,
+                                              &tx_channel_config);
+      if (hal_status != HAL_OK)
+      {
+        LWIP_ASSERT("HAL_ETH_SetConfigTxChannel() hal_status == HAL_OK", 0);
+        err = ERR_IF;
+      }
+#endif /* if defined(MX_LWIP_USE_CACHE) */
 
       hal_eth_channel_alloc_needs_t tx_eth_alloc_req = {0};
       HAL_ETH_GetChannelAllocNeeds(p_netif_context->p_hardware->p_eth, p_netif_context->tx_channel_id, &tx_eth_alloc_req);
@@ -1048,7 +1199,6 @@ err_t lwip_eth_interface_low_level_init(struct netif *p_netif)
     }
   }
 
-
   if (err == ERR_OK)
   {
     /* set MAC hardware address in LwIP netif */
@@ -1058,7 +1208,6 @@ err_t lwip_eth_interface_low_level_init(struct netif *p_netif)
     memcpy(p_netif->hwaddr, &hal_eth_config.mac_addr[0], sizeof(hal_eth_config.mac_addr));
   }
 
-
   if (err != ERR_OK)
   {
     lwip_eth_interface_low_level_deinit(p_netif);
@@ -1066,7 +1215,6 @@ err_t lwip_eth_interface_low_level_init(struct netif *p_netif)
 
   return err;
 }
-
 
 err_t lwip_eth_interface_low_level_deinit(struct netif *p_netif)
 {
@@ -1182,7 +1330,6 @@ err_t lwip_eth_interface_init(void)
     err =  ERR_MEM;
   }
 
-
   if ((err == ERR_OK) && (data_worker_queue == NULL))
   {
     data_worker_queue = xQueueCreate(MX_LWIP_DATA_WORKER_QUEUE_SIZE, sizeof(data_worker_message_t));
@@ -1281,7 +1428,6 @@ err_t lwip_eth_interface_deinit(void)
 
   return err;
 }
-
 
 void lwip_eth_interface_link_monitor_event_notify_from_isr(void)
 {

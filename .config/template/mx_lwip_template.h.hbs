@@ -26,6 +26,10 @@
 {{#if (helper_lwip_ethernet_supports_gigabit @root.peripheralsResourceManagerAPI)~}}
 {{assign 'gigabit_support' true~}}
 {{/if}}
+{{assign 'dcache_use' false~}}
+{{#if (helper_lwip_uses_data_cache @root.SWConfigurationAPI)~}}
+{{assign "dcache_use" true~}}
+{{/if}}
 /**
   ******************************************************************************
   * @file           : mx_lwip.h
@@ -44,8 +48,13 @@ extern "C" {
 /* Includes ------------------------------------------------------------------*/
 #include "lwip/err.h"
 #include "lwip/netif.h"
+#include "mx_hal_def.h"
 {{#if (eq @root.use_ethernet_interface true)~}}
+{{#if (and (eq core.basic.standalone 'RTOS') (eq core.basic.freertos true))}}
 #include "eth_interface_freertos.h"
+{{else}}
+#include "eth_interface_no_os.h"
+{{/if}}
 {{/if}}
 
 #include <stdbool.h>
@@ -56,16 +65,24 @@ extern "C" {
 /* Exported macros -----------------------------------------------------------*/
 {{#if (eq @root.use_ethernet_interface true)~}}
 #define MX_LWIP_MAX_INTERFACE_NB                10   /**< Maximum number of network interfaces. */
-#define MX_LWIP_DATA_WORKER_QUEUE_SIZE          20   /**< Size of the message queue. */
+{{#if (eq core.basic.standalone 'RTOS')}}
+#define MX_LWIP_DATA_WORKER_QUEUE_SIZE          {{core.advanced.data_worker.data_worker_queue_size}}   /**< Size of the message queue. */
 #define MX_LWIP_DATA_WORKER_QUEUE_TX_TIMEOUT_MS 1000 /**< Timeout for low-level output in the message queue. */
-#define MX_LWIP_DATA_WORKER_STACK_SIZE          8192 /**< Stack size in bytes for the data worker thread. */
-#define MX_LWIP_DATA_WORKER_PRIORITY            25   /**< Data worker thread priority. */
-#define MX_LWIP_LINK_MONITOR_PERIOD_MS          100  /**< Link monitoring period in milliseconds. */
-#define MX_LWIP_LINK_MONITOR_STACK_SIZE         1024 /**< Stack size in bytes for the link monitor thread. */
-#define MX_LWIP_LINK_MONITOR_PRIORITY           25   /**< Link monitor thread priority. */
+#define MX_LWIP_DATA_WORKER_STACK_SIZE          {{core.advanced.data_worker.data_worker_stack_size}} /**< Stack size in bytes for the data worker thread. */
+#define MX_LWIP_DATA_WORKER_PRIORITY            {{core.advanced.data_worker.data_worker_priority}}   /**< Data worker thread priority. */
+{{/if}}{{! if(eq core.basic.standalone 'RTOS')~}}
+#define MX_LWIP_LINK_MONITOR_PERIOD_MS          {{core.advanced.link_monitor.link_monitor_period}}  /**< Link monitoring period in milliseconds. */
+{{#if (eq core.basic.standalone 'RTOS')}}
+#define MX_LWIP_LINK_MONITOR_STACK_SIZE         {{core.advanced.link_monitor.link_monitor_stack_size}} /**< Stack size in bytes for the link monitor thread. */
+#define MX_LWIP_LINK_MONITOR_PRIORITY           {{core.advanced.link_monitor.link_monitor_priority}}   /**< Link monitor thread priority. */
+{{/if}}{{! if(eq core.basic.standalone 'RTOS')~}}
 #define MX_LWIP_MAX_ETH_TX_BUFFERS              5    /**< Maximum number of Ethernet TX buffers. */
 #define MX_LWIP_ETH_GIGABIT_SUPPORT             {{#if @root.gigabit_support~}}1{{~else~}}0{{~/if}}    /**< {{#if @root.gigabit_support~}}Enable{{~else~}}Disable{{~/if}} gigabit support in ethernet interface. */
+#define MX_LWIP_USE_CACHE                       {{#if @root.dcache_use~}}1{{~else~}}0{{~/if}}    /**< {{#if @root.dcache_use~}}Enable{{~else~}}Disable{{~/if}} data cache maintenance in ethernet interface. */
+{{#if (eq core.basic.standalone 'No_OS')}}
+#define MX_LWIP_ETH_TX_RETRY_TIMEOUT_MS         {{core.advanced.tx_retry.tx_retry_timeout}}  /** < Maximum TX retry duration after HAL_BUSY, in milliseconds. */
 {{/if}}
+{{/if}}{{! if(eq @root.use_ethernet_interface true)}}
 
 /* Exported variables --------------------------------------------------------*/
 /* Exported functions --------------------------------------------------------*/

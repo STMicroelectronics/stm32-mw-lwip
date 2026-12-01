@@ -11,6 +11,42 @@
       <stm32:pack type="MW" friendlyName="lwip" shortDesc="LwIP Middleware">
         <relocation-info parent="middleware"/>
         <compatibility>
+          <release version="2.5.1">
+            <applicable-schema schemaType="sw-configuration" schemaVersion="3.8.0"/>
+            <applicable-api-group apiType="codegen-getters">
+              <applicable-api apiType="EnvVarAPI" apiVersion="1.0.0"/>
+              <applicable-api apiType="peripheralsResourceManagerAPI" apiVersion="1.0.0"/>
+              <applicable-api apiType="SWConfigurationAPI" apiVersion="1.0.0"/>
+              <applicable-api apiType="SWProjectAPI" apiVersion="1.0.0"/>
+            </applicable-api-group>
+          </release>
+          <release version="2.4.0">
+            <applicable-schema schemaType="sw-configuration" schemaVersion="3.8.0"/>
+            <applicable-api-group apiType="codegen-getters">
+              <applicable-api apiType="EnvVarAPI" apiVersion="1.0.0"/>
+              <applicable-api apiType="peripheralsResourceManagerAPI" apiVersion="1.0.0"/>
+              <applicable-api apiType="SWConfigurationAPI" apiVersion="1.0.0"/>
+              <applicable-api apiType="SWProjectAPI" apiVersion="1.0.0"/>
+            </applicable-api-group>
+          </release>
+          <release version="2.3.0">
+            <applicable-schema schemaType="sw-configuration" schemaVersion="3.8.0"/>
+            <applicable-api-group apiType="codegen-getters">
+              <applicable-api apiType="EnvVarAPI" apiVersion="1.0.0"/>
+              <applicable-api apiType="peripheralsResourceManagerAPI" apiVersion="1.0.0"/>
+              <applicable-api apiType="SWConfigurationAPI" apiVersion="1.0.0"/>
+              <applicable-api apiType="SWProjectAPI" apiVersion="1.0.0"/>
+            </applicable-api-group>
+          </release>
+          <release version="2.2.0">
+            <applicable-schema schemaType="sw-configuration" schemaVersion="3.8.0"/>
+            <applicable-api-group apiType="codegen-getters">
+              <applicable-api apiType="EnvVarAPI" apiVersion="1.0.0"/>
+              <applicable-api apiType="peripheralsResourceManagerAPI" apiVersion="1.0.0"/>
+              <applicable-api apiType="SWConfigurationAPI" apiVersion="1.0.0"/>
+              <applicable-api apiType="SWProjectAPI" apiVersion="1.0.0"/>
+            </applicable-api-group>
+          </release>
           <release version="2.1.0">
             <applicable-schema schemaType="sw-configuration" schemaVersion="3.8.0"/>
             <applicable-api-group apiType="codegen-getters">
@@ -39,6 +75,28 @@
     <ECCN-US>EAR99</ECCN-US>
   </ECCN>
   <releases>
+    <release date="2026-11-23" version="2.5.1">
+      - LwIP SW Pack release 2.5.1.
+      - Add no-os Ethernet interface.
+      - This pack is based on LwIP V2.2.1 version.
+    </release>
+    <release date="2026-09-25" version="2.4.0">
+      - LwIP SW Pack release 2.4.0.
+      - Add tcpip thread configuration.
+      - Add Ethernet interface configuration.
+      - Add Link Monitor configuration.
+      - This pack is based on LwIP V2.2.1 version.
+    </release>
+    <release date="2026-07-31" version="2.3.0">
+      - LwIP SW Pack release 2.3.0.
+      - Add VLAN support.
+      - This pack is based on LwIP V2.2.1 version.
+    </release>
+    <release date="2026-07-03" version="2.2.0">
+      - LwIP SW Pack release 2.2.0.
+      - Add data cache support.
+      - This pack is based on LwIP V2.2.1 version.
+    </release>
     <release date="2026-06-12" version="2.1.0">
       - LwIP SW Pack release 2.1.0.
       - Add configuration and code generation.
@@ -217,21 +275,35 @@
         <file category="include" name="ports/freertos/arch/"/>
       </files>
     </component>
-    <component Cclass="Network" Cgroup="LwIP" Csub="STM32 ETH Interface FreeRTOS" Cversion="2.1.0" condition="lwip condition" maxInstances="1">
+    <component Cclass="Network" Cgroup="LwIP" Csub="RTOS port" Cvariant="Custom" Cversion="2.0.0">
+      <description>LwIP OS custom port</description>
+      <files>
+        <file category="source" attr="config" name="ports/user_defined/sys_arch.c" version="2.0.0"/>
+        <file category="header" attr="config" name="ports/user_defined/sys_arch.h" version="2.0.0"/>
+      </files>
+    </component>
+    <component Cclass="Network" Cgroup="LwIP" Csub="STM32 ETH Interface FreeRTOS" Cversion="2.3.1" condition="lwip condition" maxInstances="1">
       <description>LwIP STM32 ETH Interface FreeRTOS</description>
       <files>
         <file category="source" name="interfaces/ethernet/eth_interface_freertos.c"/>
         <file category="header" name="interfaces/ethernet/eth_interface_freertos.h"/>
       </files>
     </component>
+    <component Cclass="Network" Cgroup="LwIP" Csub="STM32 ETH Interface No_OS" Cversion="2.5.0" condition="lwip condition" maxInstances="1">
+      <description>LwIP STM32 ETH Interface No_OS</description>
+      <files>
+        <file category="source" name="interfaces/ethernet/eth_interface_no_os.c"/>
+        <file category="header" name="interfaces/ethernet/eth_interface_no_os.h"/>
+      </files>
+    </component>
     <component Cclass="Network" Cgroup="LwIP" Csub="STM32 Custom Interface" Cversion="2.1.0" condition="lwip condition" maxInstances="1">
       <description>LwIP STM32 Custom Interface</description>
       <files>
-        <file category="source" attr="config" name="interfaces/custom/custom_interface.c"/>
-        <file category="header" attr="config" name="interfaces/custom/custom_interface.h"/>
+        <file category="source" attr="config" name="interfaces/custom/custom_interface.c" version="2.1.0"/>
+        <file category="header" attr="config" name="interfaces/custom/custom_interface.h" version="2.1.0"/>
       </files>
     </component>
-    <component generator="lwip_mx2codegen" Cclass="Network" Cgroup="STM32CubeMX2 Config" Csub="LwIP" Cversion="2.1.0" condition="lwip condition">
+    <component generator="lwip_mx2codegen" Cclass="Network" Cgroup="STM32CubeMX2 Config" Csub="LwIP" Cversion="2.5.0" condition="lwip condition">
       <description>STM32Cube Configuration and Code Generation for LwIP network stack</description>
       <environments>
         <environment name="STM32Cube">

@@ -25,7 +25,7 @@
 {{assign 'use_common_port' true~}}
 {{assign 'use_ethernet_interface' false~}}
 {{assign 'use_custom_interface' false~}}
-{{#if (eq @root.lwip_cxt.core.basic.freertos true)~}}
+{{#if (eq @root.lwip_cxt.core.basic.standalone 'RTOS')~}}
   {{~assign 'use_freertos' true~}}
 {{/if}}
 {{#if (eq @root.lwip_cxt.core.applicative.lwiperf_enabled true)~}}
@@ -71,6 +71,8 @@
       {{#if (eq use_ethernet_interface true)}}
         {{#if (eq use_freertos true)}}
       <require Cclass="Network" Cgroup="LwIP" Csub="STM32 ETH Interface FreeRTOS"/>
+          {{else}}
+        <require Cclass="Network" Cgroup="LwIP" Csub="STM32 ETH Interface No_OS"/>
         {{/if}}
       {{/if}}
       {{#if (eq use_custom_interface true)}}

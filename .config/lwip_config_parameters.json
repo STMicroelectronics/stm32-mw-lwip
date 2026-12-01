@@ -91,7 +91,14 @@
                     },
                     {
                       "title": "RTOS",
-                      "const": "RTOS"
+                      "const": "RTOS",
+                      "actions": [
+                        {
+                          "type": "enable",
+                          "condition": "$get('swproject.hasRTOSenabled')",
+                          "message": "Enable the FreeRTOS middleware to select this operating system."
+                        }
+                      ]
                     }
                   ]
                 },
@@ -103,7 +110,7 @@
                   "actions": [
                     {
                       "type": "enable",
-                      "condition": "($core.basic.standalone === 'RTOS') && $get('swproject.hasRTOSenabled')",
+                      "condition": "($core.basic.standalone === 'RTOS')",
                       "message": "Enable this option after OS mode is enabled and the FreeRTOS middleware is activated in the project."
                     }
                   ]
@@ -315,6 +322,13 @@
                       "type": "integer",
                       "minimum": 1,
                       "default": 20
+                    },
+                    "PBUF_POOL_BUFSIZE": {
+                      "title": "PBUF_POOL_BUFSIZE",
+                      "description": "The size of one buffer in the pbuf pool (used for reception buffers). Must be equal or higher than the maximum Ethernet frame size (see ETH peripheral RX channel configuration). Must follow alignment constraints.",
+                      "type": "integer",
+                      "minimum": 1,
+                      "default": 1536
                     }
                   }
                 }
@@ -329,6 +343,161 @@
                   "description": "Enable mDNS responder.",
                   "type": "boolean",
                   "default": false
+                },
+                "tx_retry": {
+                  "title": "Tx Retry",
+                  "description": "STM32 Ethernet TX Retry configuration.",
+                  "type": "object",
+                  "properties": {
+                    "tx_retry_timeout": {
+                      "title": "TX Retry Timeout",
+                      "description": "Maximum time spent retrying an Ethernet TX request when the HAL returns HAL_BUSY. Increase this value for low-speed half-duplex links where collision backoff may delay TX descriptor release. A value of 0 disables TX retries and causes ERR_MEM to be returned immediately.",
+                      "type": "integer",
+                      "unit": "milliseconds",
+                      "minimum": 0,
+                      "maximum": 1000,
+                      "default": 100,
+                      "actions": [
+                        {
+                          "type": "include",
+                          "condition": "($core.basic.standalone === 'No_OS')"
+                        }
+                      ]
+                    }
+                  }
+                },
+                "data_worker": {
+                  "title": "Data worker",
+                  "description": "STM32 Ethernet data worker. Ethernet frames handling in RTOS thread context.",
+                  "type": "object",
+                  "properties": {
+                    "data_worker_stack_size": {
+                      "title": "Data worker thread stack size",
+                      "description": "STM32 Ethernet data worker thread stack size.",
+                      "type": "integer",
+                      "unit": "bytes",
+                      "minimum": 512,
+                      "default": 8192
+                    },
+                    "data_worker_priority": {
+                      "title": "Data worker thread priority",
+                      "description": "STM32 Ethernet data worker thread priority.",
+                      "type": "integer",
+                      "minimum": 0,
+                      "default": 25
+                    },
+                    "data_worker_queue_size": {
+                      "title": "Data worker mailbox queue size",
+                      "description": "The mailbox size for data worker thread.",
+                      "type": "integer",
+                      "minimum": 1,
+                      "default": 20
+                    }
+                  },
+                  "actions": [
+                    {
+                      "type": "include",
+                      "condition": "($core.basic.standalone === 'RTOS')"
+                    }
+                  ]
+                },
+                "link_monitor": {
+                  "title": "Link monitor",
+                  "description": "STM32 Ethernet Link Monitor.",
+                  "type": "object",
+                  "properties":
+                  {
+                    "link_monitor_stack_size": {
+                      "title": "Link monitor thread stack size",
+                      "description": "STM32 Ethernet Link Monitor thread stack size.",
+                      "type": "integer",
+                      "unit": "bytes",
+                      "minimum": 256,
+                      "default": 1024,
+                      "actions": [
+                        {
+                          "type": "include",
+                          "condition": "($core.basic.standalone === 'RTOS')"
+                        }
+                      ]
+                    },
+                    "link_monitor_priority": {
+                      "title": "Link monitor thread priority",
+                      "description": "STM32 Ethernet Link Monitor thread priority.",
+                      "type": "integer",
+                      "minimum": 0,
+                      "default": 25,
+                      "actions": [
+                        {
+                          "type": "include",
+                          "condition": "($core.basic.standalone === 'RTOS')"
+                        }
+                      ]
+                    },
+                    "link_monitor_period": {
+                      "title": "Link monitor period",
+                      "description": "Period between link-state checks.",
+                      "type": "integer",
+                      "unit": "milliseconds",
+                      "minimum": 1,
+                      "default": 100
+                    }
+                  }
+                },
+                "tcpip": {
+                  "title": "Tcpip thread",
+                  "description": "LwIP main thread.",
+                  "type": "object",
+                  "properties": {
+                    "TCPIP_THREAD_NAME": {
+                      "title": "TCPIP_THREAD_NAME",
+                      "description": "LwIP tcpip thread name.",
+                      "type": "string",
+                      "default": "TCP/IP"
+                    },
+                    "TCPIP_THREAD_STACKSIZE": {
+                      "title": "TCPIP_THREAD_STACKSIZE",
+                      "description": "LwIP tcpip thread stack size.",
+                      "type": "integer",
+                      "default": 2048
+                    },
+                    "TCPIP_THREAD_PRIO": {
+                      "title": "TCPIP_THREAD_PRIO",
+                      "description": "LwIP tcpip thread priority.",
+                      "type": "integer",
+                      "default": 25
+                    },
+                    "TCPIP_MBOX_SIZE": {
+                      "title": "TCPIP_MBOX_SIZE",
+                      "description": "The mailbox size for tcpip thread messages.",
+                      "type": "integer",
+                      "default": 20
+                    },
+                    "DEFAULT_UDP_RECVMBOX_SIZE": {
+                      "title": "DEFAULT_UDP_RECVMBOX_SIZE",
+                      "description": "The mailbox size for the incoming packets on a NETCONN_UDP.",
+                      "type": "integer",
+                      "default": 10
+                    },
+                    "DEFAULT_TCP_RECVMBOX_SIZE": {
+                      "title": "DEFAULT_TCP_RECVMBOX_SIZE",
+                      "description": "The mailbox size for the incoming packets on a NETCONN_TCP.",
+                      "type": "integer",
+                      "default": 10
+                    },
+                    "DEFAULT_ACCEPTMBOX_SIZE": {
+                      "title": "DEFAULT_ACCEPTMBOX_SIZE",
+                      "description": "The mailbox size for the incoming connections.",
+                      "type": "integer",
+                      "default": 10
+                    }
+                  },
+                  "actions": [
+                    {
+                      "type": "include",
+                      "condition": "($core.basic.standalone === 'RTOS')"
+                    }
+                  ]
                 }
               }
             },
@@ -338,7 +507,7 @@
               "properties": {
                 "generate_lwip_init_code": {
                   "title": "Generate initialization code",
-                  "description": "Generate the application code that initializes the LwIP stack in main task within the app_lwip_init function when an operating system is selected.",
+                  "description": "Generate the initialization code for the LwIP stack in mx_lwip_init function.",
                   "type": "boolean",
                   "default": true,
                   "actions": [
@@ -357,14 +526,13 @@
                 },
                 "lwiperf_enabled": {
                   "type": "boolean",
-                  "title": "Lwiperf",
+                  "title": "LwIPerf",
                   "description": "Add IPerf component.",
                   "default": false
                 },
                 "mdns_enabled": {
                   "type": "boolean",
-                  "title": "Mdns",
-                  "description": "Add mDNS component.",
+                  "title": "Add mDNS component",
                   "default": false
                 },
                 "generate_lwipopts_user_h": {
@@ -391,7 +559,7 @@
               "type": "array",
               "title": "Network interfaces",
               "minItems": 1,
-              "maxItems": 1,
+              "maxItems": 10,
               "strictMaxItems": true,
               "items": {
                 "type": "object",
@@ -404,7 +572,7 @@
                       "interface_type": {
                         "type": "string",
                         "title": "Interface type",
-                        "description": "select interface type",
+                        "description": "Select the network interface type",
                         "oneOf": [
                           {
                             "title": "Ethernet",
@@ -425,6 +593,12 @@
                           },
                           {
                             "on": "update-value",
+                            "condition": "$item.logical_config.interface_type === 'ETH' && $core.basic.freertos === true",
+                            "name": "lwip_ethernet_interface_freertos",
+                            "semaphore": true
+                          },
+                          {
+                            "on": "update-value",
                             "condition": "$item.logical_config.interface_type === 'CUSTOM'",
                             "name": "lwip_custom_interface",
                             "semaphore": true
@@ -436,16 +610,16 @@
                   "resources_allocation": {
                     "title": "HW Resources allocation",
                     "type": "object",
+                    "actions": [
+                      {
+                        "type": "include",
+                        "condition": "$item.logical_config.interface_type === 'ETH'"
+                      }
+                    ],
                     "properties": {
                       "eth_config": {
                         "type": "object",
                         "title": "Ethernet configuration",
-                        "actions": [
-                          {
-                            "type": "include",
-                            "condition": "$item.logical_config.interface_type === 'ETH'"
-                          }
-                        ],
                         "properties": {
                           "eth_instance": {
                             "type": "object",
@@ -456,7 +630,14 @@
                               "peripheralType": [
                                 "eth"
                               ]
-                            }
+                            },
+                            "actions": [
+                              {
+                                "type": "error",
+                                "condition": "!$item.resources_allocation.eth_config.eth_instance.selection || $item.resources_allocation.eth_config.eth_instance.selection === ''",
+                                "message": "Please select a valid ETH peripheral."
+                              }
+                            ]
                           },
                           "phy_instance_name": {
                             "type": "integer",
@@ -472,6 +653,7 @@
                             "oneOf": [
                               {
                                 "const": "HAL_ETH_RX_CHANNEL_0",
+                                "title": "RX channel 0",
                                 "actions": [
                                   {
                                     "type": "include",
@@ -481,6 +663,7 @@
                               },
                               {
                                 "const": "HAL_ETH_RX_CHANNEL_1",
+                                "title": "RX channel 1",
                                 "actions": [
                                   {
                                     "type": "include",
@@ -490,6 +673,7 @@
                               },
                               {
                                 "const": "HAL_ETH_RX_CHANNEL_2",
+                                "title": "RX channel 2",
                                 "actions": [
                                   {
                                     "type": "include",
@@ -499,6 +683,7 @@
                               },
                               {
                                 "const": "HAL_ETH_RX_CHANNEL_3",
+                                "title": "RX channel 3",
                                 "actions": [
                                   {
                                     "type": "include",
@@ -522,6 +707,7 @@
                             "oneOf": [
                               {
                                 "const": "HAL_ETH_TX_CHANNEL_0",
+                                "title": "TX channel 0",
                                 "actions": [
                                   {
                                     "type": "include",
@@ -531,6 +717,7 @@
                               },
                               {
                                 "const": "HAL_ETH_TX_CHANNEL_1",
+                                "title": "TX channel 1",
                                 "actions": [
                                   {
                                     "type": "include",
@@ -540,6 +727,7 @@
                               },
                               {
                                 "const": "HAL_ETH_TX_CHANNEL_2",
+                                "title": "TX channel 2",
                                 "actions": [
                                   {
                                     "type": "include",
@@ -549,6 +737,7 @@
                               },
                               {
                                 "const": "HAL_ETH_TX_CHANNEL_3",
+                                "title": "TX channel 3",
                                 "actions": [
                                   {
                                     "type": "include",
@@ -564,6 +753,94 @@
                                 "message": "Please select a valid ETH TX channel."
                               }
                             ]
+                          },
+                          "vlan_enable": {
+                            "type": "boolean",
+                            "title": "Enable VLAN tag",
+                            "description": "Enable VLAN tag insertion on Tx and VLAN ID matching on Rx. The Rx path matches only the VID bits, and VID 0 is handled as untagged.",
+                            "default": false,
+                            "actions": [
+                              {
+                                "type": "disable",
+                                "condition": "($get('sw-config.peripheral-parameter-value', $item.resources_allocation.eth_config.eth_instance.selection, 'additional')?.vlan_global_config?.tx_outer_vlan_tag_input ?? 'HAL_ETH_MAC_TX_VLAN_TAG_INPUT_PACKET') !== 'HAL_ETH_MAC_TX_VLAN_TAG_INPUT_PACKET'",
+                                "message": "The bound ETH Tx outer VLAN tag input is not per-packet, so the per-netif VLAN tag set here would be ignored by the hardware. Set the ETH to per-packet mode to enable VLAN tagging from LwIP."
+                              }
+                            ]
+                          },
+                          "vlan_config": {
+                            "title": "VLAN configuration",
+                            "type": "object",
+                            "actions": [
+                              {
+                                "type": "include",
+                                "condition": "$item.resources_allocation.eth_config.vlan_enable"
+                              }
+                            ],
+                            "properties": {
+                              "vlan_id": {
+                                "type": "integer",
+                                "title": "VLAN identifier",
+                                "description": "A 12-bit field specifying the VLAN to which the frame belongs. On Rx only the VID bits are matched, and VID 0 is handled as untagged.",
+                                "display_format": [
+                                  "dec",
+                                  "hex"
+                                ],
+                                "minimum": 0,
+                                "maximum": 4095,
+                                "default": 1,
+                                "actions": [
+                                  {
+                                    "type": "warning",
+                                    "condition": "($value === 4095)",
+                                    "message": "The value 4095 (0xFFF) is reserved for VID."
+                                  }
+                                ]
+                              },
+                              "pcp": {
+                                "type": "string",
+                                "title": "Priority code point",
+                                "description": "A 3-bit field which refers to the IEEE 802.1p class of service (CoS) and maps to the frame priority level.",
+                                "oneOf": [
+                                  { "title": "0", "const": "0" },
+                                  { "title": "1", "const": "1" },
+                                  { "title": "2", "const": "2" },
+                                  { "title": "3", "const": "3" },
+                                  { "title": "4", "const": "4" },
+                                  { "title": "5", "const": "5" },
+                                  { "title": "6", "const": "6" },
+                                  { "title": "7", "const": "7" }
+                                ],
+                                "default": "0"
+                              },
+                              "dei": {
+                                "type": "boolean",
+                                "title": "Drop eligible indicator",
+                                "description": "A 1-bit field. May be used separately or in conjunction with PCP to indicate frames eligible to be dropped in the presence of congestion.",
+                                "default": false
+                              },
+                              "vlan_tag": {
+                                "type": "integer",
+                                "title": "VLAN tag",
+                                "description": "IEEE 802.1Q VLAN tag TCI used on Tx. Bits [15:13] are PCP, bit [12] is DEI, and bits [11:0] are VID.",
+                                "display_format": [
+                                  "hex"
+                                ],
+                                "actions": [
+                                  {
+                                    "type": "disable",
+                                    "condition": "true",
+                                    "message": "The VLAN tag value is computed. Please update the fields to change the VLAN tag value accordingly."
+                                  },
+                                  {
+                                    "type": "set",
+                                    "condition": "true",
+                                    "computed": {
+                                      "const": "((Number($item.resources_allocation.eth_config.vlan_config.pcp) & 0x7) << 13) | (($item.resources_allocation.eth_config.vlan_config.dei ? 1 : 0) << 12) | ($item.resources_allocation.eth_config.vlan_config.vlan_id & 0xFFF)"
+                                    }
+                                  }
+                                ]
+                              }
+                            }
                           }
                         }
                       }
@@ -575,6 +852,12 @@
             "rng_interface": {
               "title": "RNG interface",
               "type": "object",
+              "actions": [
+                {
+                  "type": "exclude",
+                  "condition": "!$core.applicative.generate_srand_code"
+                }
+              ],
               "properties": {
                 "rng_instance": {
                   "type": "object",
@@ -588,9 +871,9 @@
                   },
                   "actions": [
                     {
-                      "type": "enable",
-                      "condition": "$core.applicative.generate_srand_code",
-                      "message": "Enable this option when Generate random seed initialisation code is enabled in Applicative parameters."
+                      "type": "error",
+                      "condition": "$core.applicative.generate_srand_code && (!$interfaces.rng_interface.rng_instance.selection || $interfaces.rng_interface.rng_instance.selection === '')",
+                      "message": "Please select a valid RNG peripheral."
                     }
                   ]
                 }

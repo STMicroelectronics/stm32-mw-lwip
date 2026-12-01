@@ -20,7 +20,7 @@
 {{log "LwIP Config template lwip_cxt:" (toJSON @root.lwip_cxt)~}}
 {{assign 'use_ethernet_interface' false~}}
 {{#if (helper_lwip_has_ethernet_interface @root.lwip_cxt.interfaces.network_interfaces)}}
-  {{assign 'use_ethernet_interface' true~}}
+  {{~assign 'use_ethernet_interface' true~}}
 {{/if}}
 /**
   ******************************************************************************
@@ -32,7 +32,6 @@
 
 /* Includes ------------------------------------------------------------------*/
 #include "mx_lwip.h"
-#include "lwip/api.h"
 #include "lwip/netif.h"
 #include "lwip/pbuf.h"
 #include "lwip/etharp.h"
@@ -40,18 +39,23 @@
 #include "lwip/ethip6.h"
 #endif /* LWIP_IPV6 && LWIP_ETHERNET */
 #include "lwip/memp.h"
+{{#if (eq core.basic.standalone 'RTOS')}}
+#include "lwip/api.h"
 #include "lwip/netifapi.h"
 {{#if (eq core.basic.freertos true)}}
 #include "FreeRTOS.h"
 #include "task.h"
 #include "queue.h"
 {{/if}}
+{{/if}}
 #include "stdbool.h"
 #include "string.h"
 {{#each @root.lwip_cxt.interfaces.network_interfaces~}}
 {{#if (eq logical_config.interface_type 'ETH')}}
+{{#if (helper_lwip_is_first_phy_use @root.lwip_cxt.interfaces.network_interfaces @index resources_allocation.eth_config.phy_instance_name)}}
 #include "mx_{{lowercase resources_allocation.eth_config.eth_instance.selection}}.h"
 #include "mx_phy{{resources_allocation.eth_config.phy_instance_name}}.h"
+{{/if}}
 {{/if}}
 {{/each}}
 
@@ -62,11 +66,8 @@
 #define ETH_INTERFACE_{{add @index 1}}_TX_CHANNEL {{resources_allocation.eth_config.tx_channel}}
 #define ETH_INTERFACE_{{add @index 1}}_NETIF_HOSTNAME_PREFIX "stm32_host_mx_{{add @index 1}}"
 #define ETH_INTERFACE_{{add @index 1}}_NETIF_NAME            "{{#if (eq (add @index 1) 10)}}10{{else}}0{{add @index 1}}{{/if}}"
-{{#if logical_config.vlan_enabled}}
-#define ETH_INTERFACE_{{add @index 1}}_VLAN_ID {{logical_config.vlan_id}}U
-{{else}}
-#define ETH_INTERFACE_{{add @index 1}}_VLAN_ID 0U
-{{/if}}
+#define ETH_INTERFACE_{{add @index 1}}_VLAN_ENABLE {{#if resources_allocation.eth_config.vlan_enable}}1{{else}}0{{/if}}U
+#define ETH_INTERFACE_{{add @index 1}}_VLAN_TAG {{#if resources_allocation.eth_config.vlan_config.vlan_tag}}{{resources_allocation.eth_config.vlan_config.vlan_tag}}{{else}}0{{/if}}U
 
 {{/if}}
 {{/each}}
@@ -94,7 +95,9 @@
 {{#each @root.lwip_cxt.interfaces.network_interfaces~}}
 {{#if (eq logical_config.interface_type 'ETH')}}
 lwip_eth_interface_netif_context_t netif_context_{{add @index 1}};
+{{#if (eq core.basic.freertos true)}}
 TaskHandle_t xLinkMonitorTaskHandle{{add @index 1}};
+{{/if}}
 lwip_eth_interface_hardware_t eth_interface_hardware_{{add @index 1}};
 char netif_{{add @index 1}}_hostname[ETH_INTERFACE_MAX_HOSTNAME_LEN] = {0};
 {{/if}}
@@ -104,12 +107,14 @@ static void(*sntp_set_system_time_fn)(u32_t sec, u32_t usec) = NULL;
 {{/if}}
 
 /* Private function prototypes -----------------------------------------------*/
+#if defined(LWIP_IGMP) && (LWIP_IGMP == 1)
 static err_t mx_lwip_igmp_mac_filter(struct netif *netif,
                                      const ip4_addr_t *group,
                                      enum netif_mac_filter_action action);
+#endif /* defined(LWIP_IGMP) && (LWIP_IGMP == 1) */
 
 /* Functions Definition ------------------------------------------------------*/
-
+#if defined(LWIP_IGMP) && (LWIP_IGMP == 1)
 static err_t mx_lwip_igmp_mac_filter(struct netif *netif,
                                      const ip4_addr_t *group,
                                      enum netif_mac_filter_action action)
@@ -119,6 +124,7 @@ static err_t mx_lwip_igmp_mac_filter(struct netif *netif,
   (void) action;
   return ERR_OK;
 }
+#endif /* defined(LWIP_IGMP) && (LWIP_IGMP == 1) */
 
 /**
   * @brief  LwIP initialisation function.
@@ -182,7 +188,9 @@ err_t mx_lwip_deinit(void)
 err_t mx_lwip_init_interface_{{add @index 1}}(struct netif *p_netif)
 {
   lwip_eth_interface_netif_context_t *p_netif_context = NULL;
+{{#if @first}}
   mx_phy_status_t phy_status;
+{{/if}}
   hal_eth_config_t eth_config;
 
   if (p_netif == NULL || (p_netif->state == NULL))
@@ -190,6 +198,8 @@ err_t mx_lwip_init_interface_{{add @index 1}}(struct netif *p_netif)
     return ERR_VAL;
   }
 
+{{#if @first}}
+  /* Initialize the PHY only once for interfaces sharing the same PHY. */
   phy_status = mx_phy{{resources_allocation.eth_config.phy_instance_name}}_init();
   if (phy_status != MX_PHY_STATUS_OK)
   {
@@ -197,6 +207,7 @@ err_t mx_lwip_init_interface_{{add @index 1}}(struct netif *p_netif)
     return ERR_MEM;
   }
 
+{{/if}}
   p_netif_context = (lwip_eth_interface_netif_context_t *)(p_netif->state);
 
   memset(p_netif_context, 0, sizeof(lwip_eth_interface_netif_context_t));
@@ -204,8 +215,9 @@ err_t mx_lwip_init_interface_{{add @index 1}}(struct netif *p_netif)
   /* Save the netif pointer. */
   p_netif_context->p_netif = p_netif;
 
-  /* Configure VLAN ID. */
-  p_netif_context->vlan_id = ETH_INTERFACE_{{add @index 1}}_VLAN_ID;
+  /* Configure VLAN behavior. */
+  p_netif_context->vlan_enable = (ETH_INTERFACE_{{add @index 1}}_VLAN_ENABLE != 0U);
+  p_netif_context->vlan_tag = (uint16_t)ETH_INTERFACE_{{add @index 1}}_VLAN_TAG;
 
   /* Configure hardware interface. */
   eth_interface_hardware_{{add @index 1}}.p_phy = mx_phy{{resources_allocation.eth_config.phy_instance_name}}_get_interface();
@@ -266,7 +278,10 @@ void mx_lwip_deinit_interface_{{add @index 1}}(struct netif *p_netif)
   if (err == ERR_OK)
   {
     memset(&netif_context_{{add @index 1}}, 0, sizeof(lwip_eth_interface_netif_context_t));
+{{#if @last}}
+    /* Deinitialize the PHY only once for interfaces sharing the same PHY. */
     (void) mx_phy{{resources_allocation.eth_config.phy_instance_name}}_deinit();
+{{/if}}
   }
 }
 

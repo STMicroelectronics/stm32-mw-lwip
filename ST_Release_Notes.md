@@ -23,6 +23,167 @@ The STM32Cube embedded software offer provides ready-to-use software components 
 
 # Update History
 
+<label for="collapse-section-2.5.1" aria-hidden="true">__2.5.1 / 23-November-2026__</label>
+<div>
+
+## Main changes
+
+- Add no-os Ethernet interface.
+- This pack is based on LwIP V2.2.1 version.
+
+## Contents
+
+- Support for STM32 Ethernet interface.
+
+## Known Limitations
+
+- None.
+
+## Development toolchains and compilers
+
+- IAR Embedded Workbench for ARM (EWARM) toolchain V9.60.3 + ST-LINK
+- MDK-ARM Keil uVision V5.42
+- STM32CubeIDE for Visual Studio Code (GCC13 compiler)
+- STM32CubeMX2 1.2.0
+
+## Supported devices and boards
+
+- STM32C5 Series.
+
+## Backward compatibility
+
+- None
+
+## Dependencies
+
+- STM32C5xx HAL Drivers V2.2.0
+- FreeRTOS SW Pack V2.2.0
+- LAN8742 Part Drivers V2.0.2
+
+</div>
+
+<label for="collapse-section-2.4.0" aria-hidden="true">__2.4.0 / 25-September-2026__</label>
+<div>
+
+## Main changes
+
+- Add tcpip thread configuration.
+- Add Ethernet interface configuration.
+- Add Link Monitor configuration.
+- This pack is based on LwIP V2.2.1 version.
+
+## Contents
+
+- Support for STM32 Ethernet interface.
+
+## Known Limitations
+
+- None.
+
+## Development toolchains and compilers
+
+- IAR Embedded Workbench for ARM (EWARM) toolchain V9.60.3 + ST-LINK
+- MDK-ARM Keil uVision V5.42
+- STM32CubeIDE for Visual Studio Code (GCC13 compiler)
+- STM32CubeMX2 1.1.1
+
+## Supported devices and boards
+
+- STM32V8 Series.
+
+## Backward compatibility
+
+- None
+
+## Dependencies
+
+- STM32V8xx HAL Drivers V2.0.0
+- FreeRTOS SW Pack V2.1.0
+- LAN8742 Part Drivers V2.0.2
+- RTL8211 Part Drivers V2.0.0
+
+</div>
+
+<label for="collapse-section-2.3.0" aria-hidden="true">__2.3.0 / 31-July-2026__</label>
+<div>
+
+## Main changes
+
+- Add multi-interface and VLAN support.
+- This pack is based on LwIP V2.2.1 version.
+
+## Contents
+
+- Support for STM32 Ethernet interface.
+
+## Known Limitations
+
+- None.
+
+## Development toolchains and compilers
+
+- IAR Embedded Workbench for ARM (EWARM) toolchain V9.60.3 + ST-LINK
+- MDK-ARM Keil uVision V5.42
+- STM32CubeIDE for Visual Studio Code (GCC13 compiler)
+- STM32CubeMX2 1.1.0
+
+## Supported devices and boards
+
+- STM32C5 Series.
+
+## Backward compatibility
+
+- None
+
+## Dependencies
+
+- STM32C5xx HAL Drivers V2.2.0
+- FreeRTOS SW Pack V2.1.0
+- LAN8742 Part Drivers V2.0.2
+- RTL8211 Part Drivers V0.5.0
+
+</div>
+
+<label for="collapse-section-2.2.0" aria-hidden="true">__2.2.0 / 04-July-2026__</label>
+<div>
+
+## Main changes
+
+- Add data cache management.
+- This pack is based on LwIP V2.2.1 version.
+
+## Contents
+
+- Support for STM32 Ethernet interface.
+
+## Known Limitations
+
+- None.
+
+## Development toolchains and compilers
+
+- IAR Embedded Workbench for ARM (EWARM) toolchain V9.60.3 + ST-LINK
+- MDK-ARM Keil uVision V5.42
+- STM32CubeIDE for Visual Studio Code (GCC13 compiler)
+- STM32CubeMX2 1.0.1
+
+## Supported devices and boards
+
+- STM32V8 Series.
+
+## Backward compatibility
+
+- None
+
+## Dependencies
+
+- STM32V8xx HAL Drivers V2.0.0
+- FreeRTOS SW Pack V2.1.0
+- LAN8742 Part Drivers V2.0.1
+- RTL8211 Part Drivers V0.4.0
+
+</div>
+
 <label for="collapse-section-2.1.0" aria-hidden="true">__2.1.0 / 12-June-2026__</label>
 <div>
 
